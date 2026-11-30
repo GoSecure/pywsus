@@ -753,15 +753,21 @@ if __name__ == '__main__':
     last_rotate   = time.time()
     client_addr   = f'{args.host}:{args.port}'
 
-    old_settings = termios.tcgetattr(sys.stdin)
+    # Interactive key handling (q: quit, r: rotate) needs a TTY. When stdin is
+    # not a terminal (backgrounded, nohup, systemd, MCP/CI), fall back to a plain
+    # loop that only handles session rotation and runs until interrupted.
+    interactive = sys.stdin.isatty()
+    if interactive:
+        old_settings = termios.tcgetattr(sys.stdin)
     try:
-        tty.setcbreak(sys.stdin.fileno())
+        if interactive:
+            tty.setcbreak(sys.stdin.fileno())
         while True:
             if rotate_secs and (time.time() - last_rotate) >= rotate_secs:
                 _rotate_session(executable_file, executable_name,
                                 client_addr, args.command)
                 last_rotate = time.time()
-            if select.select([sys.stdin], [], [], 0.5)[0]:
+            if interactive and select.select([sys.stdin], [], [], 0.5)[0]:
                 key = sys.stdin.read(1).lower()
                 if key == 'q':
                     break
@@ -769,10 +775,13 @@ if __name__ == '__main__':
                     _rotate_session(executable_file, executable_name,
                                     client_addr, args.command)
                     last_rotate = time.time()
+            elif not interactive:
+                time.sleep(0.5)
     except KeyboardInterrupt:
         pass
     finally:
-        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
+        if interactive:
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
 
     _console.rule(style="bright_black")
     _console.print(
