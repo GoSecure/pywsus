@@ -232,8 +232,12 @@ class WSUSUpdateHandler:
         path = os.path.abspath(os.path.dirname(__file__))
         try:
             with open(f'{path}/resources/get-config.xml', 'r') as f:
+                # protocol_version: advertise the WSUS protocol level to the client.
+                # Below "3.2" the client MUST NOT issue StartCategoryScan (MS-WUSP),
+                # which routes modern Win10/11 clients straight to SyncUpdates.
                 self.get_config_xml = f.read().format(
-                    lastChange=self.get_last_change())
+                    lastChange=self.get_last_change(),
+                    protocol_version=_protocol_version)
                 f.close()
 
             with open(f'{path}/resources/get-cookie.xml', 'r') as f:
@@ -340,6 +344,9 @@ _console   = Console(highlight=False)
 _out_lock  = threading.Lock()
 _log_level = 0
 _log_file  = None
+# Advertised WSUS ProtocolVersion (GetConfig). "3.2" = default behavior.
+# Set below "3.2" (e.g. "1.8") to bar modern clients from StartCategoryScan.
+_protocol_version = "3.2"
 
 _STYLE = {
     "GetConfig":              "dim",
@@ -659,6 +666,10 @@ def parse_args():
     core.add_argument('-r', '--rotate',     type=float, default=0, metavar='HOURS',
                       help='Rotate session IDs every N hours (0 = off).  '
                            'Default WSUS detection frequency is ~22 h.')
+    core.add_argument('--protocol-version', default='3.2', metavar='VER',
+                      help='WSUS ProtocolVersion advertised in GetConfig (default 3.2). '
+                           'Set below 3.2 (e.g. 1.8) to bar modern clients from '
+                           'StartCategoryScan and route them straight to SyncUpdates.')
 
     out = parser.add_argument_group("Output")
     out.add_argument('-v', '--verbose', action='count', default=0,
@@ -701,6 +712,7 @@ if __name__ == '__main__':
 
     _log_level = min(args.verbose, 2)
     _log_file  = args.log_file
+    _protocol_version = args.protocol_version
 
     if _log_file:
         try:

@@ -17,7 +17,7 @@
                 <Properties>
                     <ConfigurationProperty>
                         <Name>ProtocolVersion</Name>
-                        <Value>3.2</Value>
+                        <Value>{protocol_version}</Value>
                     </ConfigurationProperty>
                     <ConfigurationProperty>
                         <Name>MaxExtendedUpdatesPerRequest</Name>
