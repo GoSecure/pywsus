@@ -1,0 +1,14 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+    <s:Body xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+        <StartCategoryScanResponse
+            xmlns="http://www.microsoft.com/SoftwareDistribution/Server/ClientWebService">
+            <!-- MS-WUSP 2.2.2.2.8 / 3.1.5.6. Empty response:
+                 preferredCategoryIds   = server imposes no category filter
+                 requestedCategoryIdsInError = every requested category recognized
+                 Effect: the client completes the category scan and proceeds to SyncUpdates. -->
+            <preferredCategoryIds />
+            <requestedCategoryIdsInError />
+        </StartCategoryScanResponse>
+    </s:Body>
+</s:Envelope>
